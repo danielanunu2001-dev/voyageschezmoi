@@ -1,0 +1,29 @@
+# Maven
+/target/
+
+# IDEA
+*.iml
+.idea/
+
+# VSCode
+.vscode/
+
+# Logs
+logs/
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Secrets
+.env
+
+# Docker
+**/docker-compose.override.yml
+
+# Generated
+**/*.class
+
+# H2 local database files
+target/h2-local/

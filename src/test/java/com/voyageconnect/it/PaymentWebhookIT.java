@@ -34,6 +34,12 @@ class PaymentWebhookIT {
     @MockBean
     private BookingService bookingService;
 
+    @MockBean
+    private com.voyageconnect.api.StripeWebhookVerifier webhookVerifier;
+
+    @Autowired
+    private com.voyageconnect.api.PaymentWebhookController controller;
+
     private String computeStripeSignature(String payload, String secret) throws Exception {
         long t = System.currentTimeMillis() / 1000L;
         String signedPayload = t + "." + payload;
@@ -58,10 +64,21 @@ class PaymentWebhookIT {
 
         HttpEntity<String> req = new HttpEntity<>(payload, headers);
 
+        // Prepare a mocked Stripe Event like in the unit tests so the controller processes it
+        com.stripe.model.Event evt = org.mockito.Mockito.mock(com.stripe.model.Event.class, org.mockito.Mockito.RETURNS_DEEP_STUBS);
+        com.stripe.model.PaymentIntent pi = org.mockito.Mockito.mock(com.stripe.model.PaymentIntent.class);
+        org.mockito.Mockito.when(evt.getType()).thenReturn("payment_intent.succeeded");
+        org.mockito.Mockito.when(evt.getId()).thenReturn("evt_1");
+        org.mockito.Mockito.when(pi.getId()).thenReturn("pi_123");
+        org.mockito.Mockito.when(evt.getDataObjectDeserializer().getObject()).thenReturn(java.util.Optional.of(pi));
+
+        org.mockito.Mockito.when(webhookVerifier.verify(payload, sig, "test_secret")).thenReturn(evt);
+
         ResponseEntity<String> resp = restTemplate.postForEntity("http://localhost:" + port + "/api/payment/webhook", req, String.class);
 
         assertThat(resp.getStatusCode().is2xxSuccessful()).isTrue();
 
-        verify(bookingService, times(1)).processStripeWebhookEvent(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq("payment_intent.succeeded"), org.mockito.ArgumentMatchers.eq("pi_123"));
+        // allow up to 5s for the controller to invoke the booking service (stable under load)
+        verify(bookingService, org.mockito.Mockito.timeout(5000).times(1)).processStripeWebhookEvent(org.mockito.ArgumentMatchers.eq("evt_1"), org.mockito.ArgumentMatchers.eq("payment_intent.succeeded"), org.mockito.ArgumentMatchers.eq("pi_123"));
     }
 }

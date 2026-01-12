@@ -1,0 +1,6 @@
+target/
+**/*.log
+**/.m2
+**/.git
+.env
+README.md

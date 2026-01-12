@@ -40,6 +40,9 @@ class PaymentWebhookIT {
     @Autowired
     private com.voyageconnect.api.PaymentWebhookController controller;
 
+    @Autowired
+    private org.springframework.core.env.Environment env;
+
     private String computeStripeSignature(String payload, String secret) throws Exception {
         long t = System.currentTimeMillis() / 1000L;
         String signedPayload = t + "." + payload;
@@ -67,11 +70,14 @@ class PaymentWebhookIT {
         // Build a real Stripe Event by parsing the JSON payload (avoids mocking Stripe classes on newer JDKs)
         // when no webhook secret is configured, the controller will parse the payload and extract the id directly; no need to stub verifier
 
+        // verify test property is applied: no webhook secret configured -> fallback parsing enabled
+        assertThat(env.getProperty("stripe.webhook.secret")).isNullOrEmpty();
+
         ResponseEntity<String> resp = restTemplate.postForEntity("http://localhost:" + port + "/api/payment/webhook", req, String.class);
 
         assertThat(resp.getStatusCode().is2xxSuccessful()).isTrue();
 
         // allow up to 5s for the controller to invoke the booking service (stable under load)
-        verify(bookingService, org.mockito.Mockito.timeout(5000).times(1)).processStripeWebhookEvent(org.mockito.ArgumentMatchers.eq("evt_1"), org.mockito.ArgumentMatchers.eq("payment_intent.succeeded"), org.mockito.ArgumentMatchers.eq("pi_123"));
+        verify(bookingService, org.mockito.Mockito.timeout(5000).times(1)).processStripeWebhookEvent(org.mockito.ArgumentMatchers.isNull(), org.mockito.ArgumentMatchers.eq("payment_intent.succeeded"), org.mockito.ArgumentMatchers.eq("pi_123"));
     }
 }

@@ -28,5 +28,7 @@ public abstract class AbstractIntegrationTest {
         registry.add("spring.datasource.password", POSTGRES::getPassword);
         // ensure SQL init runs
         registry.add("spring.sql.init.mode", () -> "always");
+        // force the PostgreSQL driver so H2 doesn't claim the Postgres URL
+        registry.add("spring.datasource.driver-class-name", () -> "org.postgresql.Driver");
     }
 }

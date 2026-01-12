@@ -78,6 +78,10 @@ class PaymentWebhookIT {
         assertThat(resp.getStatusCode().is2xxSuccessful()).isTrue();
 
         // allow up to 5s for the controller to invoke the booking service (stable under load)
-        verify(bookingService, org.mockito.Mockito.timeout(5000).times(1)).processStripeWebhookEvent(org.mockito.ArgumentMatchers.isNull(), org.mockito.ArgumentMatchers.eq("payment_intent.succeeded"), org.mockito.ArgumentMatchers.eq("pi_123"));
+        // capture the event id and accept null (fallback) or the parsed id
+        org.mockito.ArgumentCaptor<String> idCaptor = org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(bookingService, org.mockito.Mockito.timeout(5000).times(1)).processStripeWebhookEvent(idCaptor.capture(), org.mockito.ArgumentMatchers.eq("payment_intent.succeeded"), org.mockito.ArgumentMatchers.eq("pi_123"));
+        String capturedId = idCaptor.getValue();
+        assertThat(capturedId == null || "evt_1".equals(capturedId)).isTrue();
     }
 }

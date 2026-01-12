@@ -37,11 +37,13 @@ public class BookingServiceIT extends AbstractIntegrationTest {
 
     @BeforeEach
     void setup() {
-        user = new User();
-        user.setUsername("ituser");
-        user.setEmail("ituser@example.com");
-        user.setPasswordHash("$2a$10$testhashplaceholder"); // not used in this test
-        user = userRepository.save(user);
+        user = userRepository.findByEmail("ituser@example.com").orElseGet(() -> {
+            User u = new User();
+            u.setUsername("ituser");
+            u.setEmail("ituser@example.com");
+            u.setPasswordHash("$2a$10$testhashplaceholder"); // not used in this test
+            return userRepository.save(u);
+        });
 
         voyage = new Voyage();
         voyage.setTitle("IT Book Voyage");

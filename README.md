@@ -45,7 +45,11 @@ mvn -B -DskipTests=false clean test
 mvn -B -Djacoco.skip=false clean verify
 # rapport JaCoCo: target/site/jacoco
 ```
+Note: JaCoCo peut échouer localement sur JVM trop récente (ex: Java 25) car l'instrumentation n'est pas compatible avec certaines versions d'ASM/JaCoCo. Si vous utilisez une JVM > 21 localement, soit :
+- utilisez Java 21 pour exécuter `mvn -Djacoco.skip=false ...`, soit
+- contournez en désactivant JaCoCo localement : `-Djacoco.skip=true`.
 
+CI: la workflow GitHub Actions est configurée pour utiliser Java 21 et activer JaCoCo automatiquement.
 ### Variables d'environnement importantes
 - SPRING_DATASOURCE_URL, SPRING_DATASOURCE_USERNAME, SPRING_DATASOURCE_PASSWORD
 - APP_ADMIN_PASSWORD — si défini, crée un utilisateur `admin` au démarrage (Phase 6)
